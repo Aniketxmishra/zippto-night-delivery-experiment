@@ -31,6 +31,7 @@ To keep the data elsewhere, set `ZIPPTO_DATA_DIR` to that folder (see the dashbo
 - **`cleaning_log.md`**: approved cleaning decisions with rows affected before and after.
 - **`dashboard.py`** and **`requirements.txt`**: interactive Streamlit dashboard and pinned dependencies.
 - **`parity_check.py`** and **`parity_blended_16wk.py`**: consistency checks comparing the dashboard against notebook outputs. These confirm the rebuild matches; they are not independent verification.
+- **[`CFO_memo.pdf`](CFO_memo.pdf)**: one-page executive memo summarizing the recommendation, evidence, risks, and reconsideration criteria (source: [`CFO_memo.md`](CFO_memo.md)).
 
 ## Setup
 
