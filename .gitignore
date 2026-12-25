@@ -1,0 +1,20 @@
+# Python & Jupyter caches
+__pycache__/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+clean_venv/
+.venv/
+
+# Raw dataset files (never commit)
+orders.csv
+customers.csv
+stores.csv
+riders.csv
+experiment_assignment.csv
+cost_rider_by_hour.csv
+cost_sheet.json
+
+# Submission snapshot archive (never commit)
+zippto_submission_snapshot.zip
