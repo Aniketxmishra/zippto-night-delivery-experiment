@@ -13,6 +13,10 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shutil
+import tempfile
+import urllib.request
+import zipfile
 
 import numpy as np
 import pandas as pd
@@ -21,7 +25,78 @@ import plotly.graph_objects as go
 from scipy import stats
 import streamlit as st
 
-DATA_DIR = Path(os.environ.get("ZIPPTO_DATA_DIR", str(Path(__file__).resolve().parent)))
+DATA_URL = "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip"
+REQUIRED = ["orders.csv", "customers.csv", "stores.csv", "riders.csv",
+            "experiment_assignment.csv", "cost_rider_by_hour.csv", "cost_sheet.json"]
+
+
+def _has_all_required(folder: Path) -> bool:
+    return all((folder / name).exists() for name in REQUIRED)
+
+
+def resolve_data_dir() -> Path:
+    env_dir = os.environ.get("ZIPPTO_DATA_DIR")
+    if env_dir:
+        p = Path(env_dir).resolve()
+        missing = [name for name in REQUIRED if not (p / name).exists()]
+        if missing:
+            raise FileNotFoundError(
+                f"ZIPPTO_DATA_DIR ({p}) is missing required files: {missing}"
+            )
+        return p
+
+    app_dir = Path(__file__).resolve().parent
+    if _has_all_required(app_dir):
+        return app_dir
+
+    cache_dir = app_dir / "data_cache"
+    if _has_all_required(cache_dir):
+        return cache_dir
+
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    tmp_root = Path(tempfile.mkdtemp(prefix=".tmp_zippto_", dir=cache_dir))
+    try:
+        tmp_zip = tmp_root / "dataset.zip"
+        tmp_extract = tmp_root / "extracted"
+        tmp_extract.mkdir(parents=True, exist_ok=True)
+
+        with urllib.request.urlopen(DATA_URL) as resp, open(tmp_zip, "wb") as out_f:
+            shutil.copyfileobj(resp, out_f)
+
+        extract_root = tmp_extract.resolve()
+        with zipfile.ZipFile(tmp_zip, "r") as zf:
+            for member in zf.infolist():
+                target = (extract_root / member.filename).resolve()
+                if not target.is_relative_to(extract_root):
+                    raise ValueError(f"Unsafe zip path: {member.filename}")
+            zf.extractall(extract_root)
+
+        candidates = [extract_root, *[p for p in extract_root.rglob("*") if p.is_dir()]]
+        src_dir = next((c for c in candidates if _has_all_required(c)), None)
+        if src_dir is None:
+            missing = [name for name in REQUIRED if not (extract_root / name).exists()]
+            raise FileNotFoundError(
+                f"Archive did not contain all required files (missing at root: {missing})"
+            )
+
+        for name in REQUIRED:
+            os.replace(src_dir / name, cache_dir / name)
+
+        missing_final = [name for name in REQUIRED if not (cache_dir / name).exists()]
+        if missing_final:
+            raise FileNotFoundError(f"Missing in {cache_dir} after move: {missing_final}")
+        return cache_dir
+    except Exception as exc:
+        raise RuntimeError(f"Failed to download or extract dataset from {DATA_URL}: {exc}") from exc
+    finally:
+        shutil.rmtree(tmp_root, ignore_errors=True)
+        if cache_dir.exists() and not _has_all_required(cache_dir) and not any(cache_dir.iterdir()):
+            cache_dir.rmdir()
+
+
+@st.cache_resource(show_spinner="Downloading Zippto dataset...")
+def get_data_dir() -> Path:
+    return resolve_data_dir()
 
 CITY_MAP = {
     "Bengaluru": "Bengaluru", "bengaluru ": "Bengaluru", "Bangalore": "Bengaluru", "BLR": "Bengaluru",
@@ -67,7 +142,9 @@ def map_week_label(d) -> str:
 # ---------------------------------------------------------------------
 # Data Loading & Approved Cleaning Pipeline (matches analysis_submission.ipynb)
 # ---------------------------------------------------------------------
-def load_and_clean(data_dir: Path = DATA_DIR) -> dict:
+def load_and_clean(data_dir: Path | None = None) -> dict:
+    if data_dir is None:
+        data_dir = get_data_dir()
     orders_raw = pd.read_csv(data_dir / "orders.csv", dtype=str, keep_default_na=False)
     customers = pd.read_csv(data_dir / "customers.csv")
     stores = pd.read_csv(data_dir / "stores.csv")
@@ -349,7 +426,7 @@ def render_app() -> None:
 
     @st.cache_data(show_spinner="Loading & cleaning 340k Zippto orders...")
     def get_bundle():
-        return load_and_clean(DATA_DIR)
+        return load_and_clean(get_data_dir())
 
     @st.cache_data(show_spinner="Running experiment bootstrap & Holm checks...")
     def get_exp(_orders_clean, _experiment):

@@ -16,5 +16,7 @@ experiment_assignment.csv
 cost_rider_by_hour.csv
 cost_sheet.json
 
-# Submission snapshot archive (never commit)
+# Downloaded data cache & archives (never commit)
+data_cache/
+*.zip
 zippto_submission_snapshot.zip
