@@ -1,46 +1,67 @@
-# Zippto Night Owl dataset (v1.1)
+# Zippto Night Owl: Night Delivery Experiment Analysis
 
-India AI Open, Round 2, Data Analyst (Build).
+India AI Open, Round 2, Data Analyst (Build). Analysis of whether Zippto should extend its midnight-to-4 AM delivery window, using unit economics, an experiment readout, and an interactive dashboard.
 
-- `orders.csv`: about 340,000 raw order rows over 16 weeks (from 3 August 2026), with promo codes, delivery fees, promised and delivered minutes, refunds (negative rows, status REFUNDED) and real-world mess: duplicates, city spellings, UTC and IST timestamps mixed (`source_system`), test orders.
-- `customers.csv`, `stores.csv`, `riders.csv`: dimensions.
-- `experiment_assignment.csv`: each customer's group (`free_delivery` or `control`) for the night free-delivery experiment.
-- `cost_sheet.json`, `cost_rider_by_hour.csv`: margin, packaging, night store and rider costs.
-- `questions.md`: the 12 business questions and the definitions to use.
+**Headline recommendation:** do not extend free night delivery on current evidence. Night orders are contribution-margin negative (−₹21.52 per order under the headline formula), and the free-delivery lift fades to no measurable effect by Week 8.
 
-v1.1 adds `questions.md` and this README. The data files are unchanged from v1.
+## Data (not included in this repo)
 
-## Deliverables & Notebooks
+The raw dataset is **not** committed to this repository. Download it from the link in the case brief:
 
-- **`analysis_submission.ipynb`** — **Main deliverable:** clean, self-contained 9-section submission notebook (setup via `ZIPPTO_DATA_DIR`, named cleaning functions, dynamic Data Quality summary, Q1–Q12 answers, unit economics, experiment deep dive, dynamic consolidated Q1–Q12 table & recommendation, and judgment calls/interpretations).
-- **`analysis_working_log.ipynb`** — **Process record:** full original working notebook containing all exploratory discovery checks and step-by-step approval checkpoints (contents preserved unchanged).
-- **`cleaning_log.md`** — Full approved cleaning decision log and data-quality notes.
-- **`dashboard.py`** & **`requirements.txt`** — Interactive Streamlit M5 dashboard and pinned dependencies.
+https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip
 
-## Running the M5 Dashboard (`dashboard.py`) on a New Machine
+Unzip it and place these files in the **project root** (the same folder as `dashboard.py`):
 
-1. **Create and activate a virtual environment (Python 3.11+ recommended):**
+- `orders.csv`
+- `customers.csv`
+- `stores.csv`
+- `riders.csv`
+- `experiment_assignment.csv`
+- `cost_rider_by_hour.csv`
+- `cost_sheet.json`
+
+`questions.md` (the 12 business questions) and `README.md` describe the dataset. The data files are unchanged from v1.1 of the case brief.
+
+To keep the data elsewhere, set `ZIPPTO_DATA_DIR` to that folder (see the dashboard section below).
+
+## Deliverables
+
+- **`analysis_submission.ipynb`**: main deliverable. Self-contained 9-section notebook covering setup, cleaning, the 12 business questions, unit economics, the experiment, a consolidated answer table, and judgment calls.
+- **`analysis_working_log.ipynb`**: process record. The full working notebook with exploratory discovery checks and approval checkpoints, kept unchanged.
+- **`cleaning_log.md`**: approved cleaning decisions with rows affected before and after.
+- **`dashboard.py`** and **`requirements.txt`**: interactive Streamlit dashboard and pinned dependencies.
+- **`parity_check.py`** and **`parity_blended_16wk.py`**: consistency checks comparing the dashboard against notebook outputs. These confirm the rebuild matches; they are not independent verification.
+
+## Setup
+
+1. Create and activate a virtual environment (Python 3.11 recommended):
    ```powershell
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
    ```
-   *(On macOS/Linux: `source .venv/bin/activate`)*
+   On macOS/Linux: `source .venv/bin/activate`
 
-2. **Install dependencies:**
+2. Install dependencies:
    ```powershell
    pip install -r requirements.txt
    ```
 
-3. **Set the data folder (optional):**
-   By default, `dashboard.py` looks for `orders.csv`, `customers.csv`, `stores.csv`, `riders.csv`, `experiment_assignment.csv`, `cost_rider_by_hour.csv`, and `cost_sheet.json` in the same folder as `dashboard.py`. To point to another directory, set `ZIPPTO_DATA_DIR`:
-   ```powershell
-   $env:ZIPPTO_DATA_DIR = "C:\path\to\zippto_data"
-   ```
-   *(On macOS/Linux: `export ZIPPTO_DATA_DIR=/path/to/zippto_data`)*
+3. Download and place the data as described above.
 
-4. **Launch the dashboard:**
-   ```powershell
-   streamlit run dashboard.py
-   ```
-   Default view opens on **Since launch (`2026-09-28` to `2026-11-22`)**, **Formula A (Headline)**, and **Inclusive `<=` On-Time (Headline)**. Formula B\* and Strict `<` on-time toggles are labelled as sensitivities.
+## Running the notebook
 
+Open `analysis_submission.ipynb` and run **Restart and Run All** from the project root. It reads the data from the project root, or from `ZIPPTO_DATA_DIR` if set.
+
+## Running the dashboard
+
+```powershell
+streamlit run dashboard.py
+```
+
+The default view opens on **Since launch (2026-09-28 to 2026-11-22)**, with **Formula A (headline)** and **inclusive `<=` on-time (headline)**. Formula B\* and strict `<` on-time are labelled as sensitivities.
+
+To point at a data folder elsewhere on Windows PowerShell:
+```powershell
+$env:ZIPPTO_DATA_DIR = "C:\path\to\zippto_data"
+```
+On macOS/Linux: `export ZIPPTO_DATA_DIR=/path/to/zippto_data`
